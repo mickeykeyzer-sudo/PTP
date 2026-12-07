@@ -7,6 +7,7 @@
 // @run-at       document-idle
 // @noframes
 // @grant        none
+// @author       MickeyZer
 // ==/UserScript==
 
 (() => {
