@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Floating Advent Calendar (Multi-Site)
 // @namespace    local.floating-advent-calendar
-// @version      1.1.1
+// @version      1.1.2
 // @author       MickeyZer
 // @description  Add a hanging gift ornament that links to the site's Christmas event.
 // @match        https://aither.cc/*
@@ -153,16 +153,17 @@
     const styles = `
         :host {
             all: initial;
-            --bauble-size: 156px;
+            --bauble-top: 190px;
             --hanger-offset: 20px;
+            --strand-rise: 50px;
+            --strand-sag: 8px;
             --right-inset: max(12px, env(safe-area-inset-right));
             --bottom-inset: max(12px, env(safe-area-inset-bottom));
             --viewport-height: 100vh;
-            --wire-length: clamp(0px,
-                calc(var(--viewport-height) - var(--bauble-size) - var(--hanger-offset) - var(--bottom-inset)), 5cm);
-            --wire-color: #e0bc80;
+            --bauble-size: clamp(112px,
+                calc(var(--viewport-height) - var(--bauble-top) - var(--bottom-inset)), 156px);
             position: fixed;
-            top: calc(var(--wire-length) + var(--hanger-offset));
+            top: clamp(0px, calc(var(--viewport-height) - var(--bauble-size) - var(--bottom-inset)), var(--bauble-top));
             right: var(--right-inset);
             z-index: 10000;
             display: block;
@@ -177,25 +178,66 @@
             bottom: var(--bottom-inset);
         }
 
-        .wire {
+        .lights {
             position: absolute;
-            bottom: calc(100% + var(--hanger-offset));
-            left: calc(50% - .5px);
-            width: 1px;
-            height: var(--wire-length);
-            background: linear-gradient(var(--wire-color), #fff1c2);
-            filter: drop-shadow(0 0 1px #39230dbe);
+            inset: auto 0 calc(100% + var(--strand-rise) - var(--strand-sag));
+            height: var(--strand-sag);
             pointer-events: none;
         }
 
-        :host([data-placement="bottom-right"]) .wire {
-            box-sizing: border-box;
-            width: calc(50% + var(--right-inset) + .5px);
-            height: 18px;
-            border-top: 1px solid var(--wire-color);
-            border-left: 1px solid var(--wire-color);
-            border-top-left-radius: 9px;
-            background: none;
+        .lights::before {
+            content: '';
+            position: absolute;
+            inset: 0 calc(-1 * var(--right-inset)) 0 -8px;
+            border-bottom: 2px solid #8d7754;
+            border-radius: 0 0 50% 50% / 0 0 100% 100%;
+            filter: drop-shadow(0 1px 1px #25160b90);
+        }
+
+        .lights::after {
+            content: '';
+            position: absolute;
+            top: calc(100% - 1px);
+            left: calc(50% - .5px);
+            width: 1px;
+            height: calc(var(--strand-rise) - var(--strand-sag) - var(--hanger-offset) + 1px);
+            background: linear-gradient(#ae8b54, #ffe8af);
+            filter: drop-shadow(0 0 1px #39230dbe);
+        }
+
+        .bulb {
+            position: absolute;
+            top: var(--dip);
+            left: var(--socket);
+            width: 7px;
+            height: 10px;
+            border-radius: 48% 48% 55% 55% / 40% 40% 65% 65%;
+            background: radial-gradient(ellipse at 32% 28%, #fff9 0, transparent 60%), currentColor;
+            box-shadow: 0 1px 5px currentColor;
+            transform: translateX(-50%) rotate(var(--tilt));
+            transform-origin: center top;
+        }
+
+        .bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 1px;
+            width: 5px;
+            height: 4px;
+            border-radius: 2px 2px 1px 1px;
+            background: #5d4a36;
+        }
+
+        .bulb:nth-child(1) { --socket: 4%; --dip: 4px; --tilt: 14deg; color: #f9919d; }
+        .bulb:nth-child(2) { --socket: 21%; --dip: 7px; --tilt: 9deg; color: #f9cb66; }
+        .bulb:nth-child(3) { --socket: 37%; --dip: 8px; --tilt: 4deg; color: #a9e28d; }
+        .bulb:nth-child(4) { --socket: 63%; --dip: 8px; --tilt: -4deg; color: #7ee0df; }
+        .bulb:nth-child(5) { --socket: 80%; --dip: 7px; --tilt: -9deg; color: #c3a5f5; }
+        .bulb:nth-child(6) { --socket: 97%; --dip: 5px; --tilt: -14deg; color: #ffd479; }
+
+        @media (max-height: 250px) {
+            .lights { display: none; }
         }
 
         .card {
@@ -211,7 +253,7 @@
             gap: 6px;
             width: min(var(--bauble-size), calc(100vw - 24px));
             aspect-ratio: 1;
-            padding: 16px 10px;
+            padding: 12px 10px;
             border: 1px solid #b45461;
             border-radius: 50%;
             background: radial-gradient(ellipse at 27% 19%, #ffffff38, transparent 39%),
@@ -375,12 +417,17 @@
         sparkles.append(spark);
     }
 
-    const wire = document.createElement('span');
-    wire.className = 'wire';
-    wire.setAttribute('aria-hidden', 'true');
+    const lights = document.createElement('span');
+    lights.className = 'lights';
+    lights.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < 6; index++) {
+        const bulb = document.createElement('span');
+        bulb.className = 'bulb';
+        lights.append(bulb);
+    }
 
     link.append('Advent Calendar', gift, sparkles);
-    shadow.append(wire, link);
+    shadow.append(lights, link);
     document.body.append(host);
 
     // Let the original PTP countdown take this spot if it loads after this script.
