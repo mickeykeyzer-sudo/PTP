@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         PTP Advent Calendar
 // @namespace    local.ptp-advent-calendar
-// @version      1.1.1
+// @version      1.1.2
 // @author       MickeyZer
 // @description  Add a floating gift link and a UTC countdown to the next Advent gift.
+// @match        https://passthepopcorn.me/
 // @match        https://passthepopcorn.me/index.php*
 // @run-at       document-idle
 // @noframes
@@ -18,7 +19,8 @@
     const DECEMBER = 11;
     const hostId = 'ptp-advent-calendar';
 
-    if (location.origin !== 'https://passthepopcorn.me' || location.pathname !== '/index.php'
+    const onHomepage = location.pathname === '/' || location.pathname === '/index.php';
+    if (location.origin !== 'https://passthepopcorn.me' || !onHomepage
         || document.getElementById(hostId)) return;
 
     const host = document.createElement('ptp-advent-calendar');
