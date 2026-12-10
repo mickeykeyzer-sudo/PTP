@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Floating Advent Calendar (Multi-Site)
 // @namespace    local.floating-advent-calendar
-// @version      1.0.0
+// @version      1.1.1
 // @author       MickeyZer
 // @description  Add a hanging gift ornament that links to the site's Christmas event.
 // @match        https://aither.cc/*
@@ -68,6 +68,9 @@
 
 (() => {
     'use strict';
+
+    // Choose 'top-right' or 'bottom-right'.
+    const PLACEMENT = 'top-right';
 
     const { origin, pathname } = location;
     const homePaths = ['/', '/index.php', '/home', '/home/'];
@@ -137,22 +140,62 @@
 
     const widgetId = 'floating-advent-calendar';
     const ptpCountdownId = 'ptp-advent-calendar';
-    const onPtpCountdownPage = origin === 'https://passthepopcorn.me' && pathname === '/index.php';
+    const onPtpCountdownPage = origin === 'https://passthepopcorn.me'
+        && (pathname === '/' || pathname === '/index.php');
     if (document.getElementById(widgetId)
         || (onPtpCountdownPage && document.getElementById(ptpCountdownId))) return;
 
     const host = document.createElement('floating-advent-calendar');
     host.id = widgetId;
+    host.setAttribute('data-placement', PLACEMENT);
     const shadow = host.attachShadow({ mode: 'open' });
 
     const styles = `
         :host {
             all: initial;
+            --bauble-size: 156px;
+            --hanger-offset: 20px;
+            --right-inset: max(12px, env(safe-area-inset-right));
+            --bottom-inset: max(12px, env(safe-area-inset-bottom));
+            --viewport-height: 100vh;
+            --wire-length: clamp(0px,
+                calc(var(--viewport-height) - var(--bauble-size) - var(--hanger-offset) - var(--bottom-inset)), 5cm);
+            --wire-color: #e0bc80;
             position: fixed;
-            top: calc(max(12px, env(safe-area-inset-top)) + 22px);
-            right: max(12px, env(safe-area-inset-right));
+            top: calc(var(--wire-length) + var(--hanger-offset));
+            right: var(--right-inset);
             z-index: 10000;
             display: block;
+        }
+
+        @supports (height: 100dvh) {
+            :host { --viewport-height: 100dvh; }
+        }
+
+        :host([data-placement="bottom-right"]) {
+            top: auto;
+            bottom: var(--bottom-inset);
+        }
+
+        .wire {
+            position: absolute;
+            bottom: calc(100% + var(--hanger-offset));
+            left: calc(50% - .5px);
+            width: 1px;
+            height: var(--wire-length);
+            background: linear-gradient(var(--wire-color), #fff1c2);
+            filter: drop-shadow(0 0 1px #39230dbe);
+            pointer-events: none;
+        }
+
+        :host([data-placement="bottom-right"]) .wire {
+            box-sizing: border-box;
+            width: calc(50% + var(--right-inset) + .5px);
+            height: 18px;
+            border-top: 1px solid var(--wire-color);
+            border-left: 1px solid var(--wire-color);
+            border-top-left-radius: 9px;
+            background: none;
         }
 
         .card {
@@ -166,7 +209,7 @@
             justify-items: center;
             align-content: center;
             gap: 6px;
-            width: min(156px, calc(100vw - 24px));
+            width: min(var(--bauble-size), calc(100vw - 24px));
             aspect-ratio: 1;
             padding: 16px 10px;
             border: 1px solid #b45461;
@@ -332,8 +375,12 @@
         sparkles.append(spark);
     }
 
+    const wire = document.createElement('span');
+    wire.className = 'wire';
+    wire.setAttribute('aria-hidden', 'true');
+
     link.append('Advent Calendar', gift, sparkles);
-    shadow.append(link);
+    shadow.append(wire, link);
     document.body.append(host);
 
     // Let the original PTP countdown take this spot if it loads after this script.
